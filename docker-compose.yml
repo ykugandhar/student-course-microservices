@@ -23,6 +23,7 @@ services:
   # ==========================================
   # 2. CONFIG SERVER
   # ==========================================
+
   config-server:
     image: config-server:1.0
     container_name: config-server
@@ -30,8 +31,10 @@ services:
       - "127.0.0.1:8888:8888"
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
-    volumes:
-      - "${CONFIG_REPO_PATH}:/config-repo"
+      SPRING_CLOUD_CONFIG_SERVER_GIT_URI: ${CONFIG_GIT_URI}
+      SPRING_CLOUD_CONFIG_SERVER_GIT_DEFAULT_LABEL: main
+      SPRING_CLOUD_CONFIG_SERVER_GIT_CLONE_ON_START: "true"
+      SPRING_CLOUD_CONFIG_SERVER_GIT_FORCE_PULL: "true"
     networks:
       - sms-network
     depends_on:
@@ -44,6 +47,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
 
   # ==========================================
   # 3. ZIPKIN SERVER
