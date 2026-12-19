@@ -1,0 +1,49 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
+
+# Maven build output
+target/
+*.class
+
+# Eclipse and Spring Tool Suite
+.metadata/
+.settings/
+.project
+.classpath
+.factorypath
+.sts4-cache/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Application logs
+*.log
+logs/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.swp
+
+# Database backups
+backups/
+*.sql.gz
+*.dump
+
+# Docker local overrides
+docker-compose.override.yml
+compose.override.yml

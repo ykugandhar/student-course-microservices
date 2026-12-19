@@ -1,0 +1,314 @@
+name: student-course-microservices
+
+services:
+
+  # ==========================================
+  # 1. EUREKA SERVER
+  # ==========================================
+  eureka-server:
+    image: eureka-server:1.0
+    container_name: eureka-server
+    ports:
+      - "127.0.0.1:8761:8761"
+    networks:
+      - sms-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8761"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================
+  # 2. CONFIG SERVER
+  # ==========================================
+  config-server:
+    image: config-server:1.0
+    container_name: config-server
+    ports:
+      - "127.0.0.1:8888:8888"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+    volumes:
+      - "${CONFIG_REPO_PATH}:/config-repo"
+    networks:
+      - sms-network
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8888"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================
+  # 3. ZIPKIN SERVER
+  # ==========================================
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: zipkin
+    ports:
+      - "127.0.0.1:9411:9411"
+    networks:
+      - sms-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9411/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================
+  # 4. STUDENT MYSQL
+  # ==========================================
+  student-mysql:
+    image: mysql:8
+    container_name: student-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${STUDENT_DB_PASSWORD}
+      MYSQL_DATABASE: student_db
+    ports:
+      - "127.0.0.1:3308:3306"
+    volumes:
+      - student-mysql-data:/var/lib/mysql
+    networks:
+      - sms-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -D student_db -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================
+  # 5. COURSE MYSQL
+  # ==========================================
+  course-mysql:
+    image: mysql:8
+    container_name: course-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${COURSE_DB_PASSWORD}
+      MYSQL_DATABASE: course_db
+    ports:
+      - "127.0.0.1:3309:3306"
+    volumes:
+      - course-mysql-data:/var/lib/mysql
+    networks:
+      - sms-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -D course_db -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================
+  # 6. ENROLLMENT MYSQL
+  # ==========================================
+  enrollment-mysql:
+    image: mysql:8
+    container_name: enrollment-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${ENROLLMENT_DB_PASSWORD}
+      MYSQL_DATABASE: enrollment_db
+    ports:
+      - "127.0.0.1:3310:3306"
+    volumes:
+      - enrollment-mysql-data:/var/lib/mysql
+    networks:
+      - sms-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -D enrollment_db -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================
+  # 7. STUDENT SERVICE
+  # ==========================================
+  student-service:
+    image: student-service:1.0
+    container_name: student-service
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      CONFIG_SERVER_URL: ${CONFIG_SERVER_URL}
+      STUDENT_DB_PASSWORD: ${STUDENT_DB_PASSWORD}
+    networks:
+      - sms-network
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      student-mysql:
+        condition: service_healthy
+      zipkin:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8081"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  # ==========================================
+  # 8. COURSE SERVICE
+  # ==========================================
+  course-service:
+    image: course-service:1.0
+    container_name: course-service
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      CONFIG_SERVER_URL: ${CONFIG_SERVER_URL}
+      COURSE_DB_PASSWORD: ${COURSE_DB_PASSWORD}
+    networks:
+      - sms-network
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      course-mysql:
+        condition: service_healthy
+      zipkin:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8082"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  # ==========================================
+  # 9. ENROLLMENT SERVICE
+  # ==========================================
+  enrollment-service:
+    image: enrollment-service:1.0
+    container_name: enrollment-service
+    ports:
+      - "127.0.0.1:8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      CONFIG_SERVER_URL: ${CONFIG_SERVER_URL}
+      ENROLLMENT_DB_PASSWORD: ${ENROLLMENT_DB_PASSWORD}
+    networks:
+      - sms-network
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      enrollment-mysql:
+        condition: service_healthy
+      student-service:
+        condition: service_healthy
+      course-service:
+        condition: service_healthy
+      zipkin:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8083"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  # ==========================================
+  # 10. API GATEWAY
+  # ==========================================
+  api-gateway:
+    image: api-gateway:1.0
+    container_name: api-gateway
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      CONFIG_SERVER_URL: ${CONFIG_SERVER_URL}
+    networks:
+      - sms-network
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      student-service:
+        condition: service_healthy
+      course-service:
+        condition: service_healthy
+      enrollment-service:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8080"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  # ==========================================
+  # 11. ADMIN SERVER
+  # ==========================================
+  admin-server:
+    image: admin-server:1.0
+    container_name: admin-server
+    ports:
+      - "127.0.0.1:9090:9090"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      CONFIG_SERVER_URL: ${CONFIG_SERVER_URL}
+    networks:
+      - sms-network
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      api-gateway:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/9090"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+# ==========================================
+# EXISTING DOCKER NETWORK
+# ==========================================
+networks:
+  sms-network:
+    external: true
+    name: sms-network
+
+# ==========================================
+# EXISTING DATABASE VOLUMES
+# ==========================================
+volumes:
+  student-mysql-data:
+    external: true
+    name: student-mysql-data
+
+  course-mysql-data:
+    external: true
+    name: course-mysql-data
+
+  enrollment-mysql-data:
+    external: true
+    name: enrollment-mysql-data
