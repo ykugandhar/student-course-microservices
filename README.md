@@ -1,5 +1,14 @@
 # Student Course Management Microservices
 
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-Backend-6DB33F)
+![Spring Cloud](https://img.shields.io/badge/Spring_Cloud-Microservices-6DB33F)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
+![Maven](https://img.shields.io/badge/Maven-Build-C71A36)
+
+
+
 A distributed backend application for managing students, courses, and enrollments using Java, Spring Boot, Spring Cloud, and Docker.
 
 The project demonstrates practical microservices architecture, including service discovery, centralized configuration, API Gateway routing, inter-service communication, fault tolerance, distributed tracing, application monitoring, and containerization.
@@ -367,11 +376,56 @@ The complete system has been tested locally with all 11 containers reporting hea
 
 ## Project Screenshots
 
-Architecture, API responses, service discovery, monitoring, and distributed tracing screenshots will be maintained in:
+### Docker Compose Deployment
 
-```text
-docs/screenshots/
-```
+All 11 application and infrastructure containers.
+
+![Docker Containers](docs/screenshots/docker-containers.png)
+
+### Eureka Service Discovery
+
+Centralized service registration and discovery.
+
+![Eureka Dashboard](docs/screenshots/eureka-dashboard.png)
+
+### Spring Boot Admin Monitoring
+
+Centralized application health monitoring.
+
+![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+
+### Zipkin Distributed Tracing
+
+Distributed request monitoring across microservices.
+
+![Zipkin Dashboard](docs/screenshots/zipkin-dashboard.png)
+
+### Inter-Service Communication
+
+Enrollment Service communicating with Student and Course
+Services through OpenFeign.
+
+![Distributed Tracing](docs/screenshots/distributed-tracing.png)
+
+### Student Service API
+
+![Student API](docs/screenshots/student-api.png)
+
+### Course Service API
+
+![Course API](docs/screenshots/course-api.png)
+
+### Enrollment Service API
+
+![Enrollment API](docs/screenshots/enrollment-api.png)
+
+### Centralized Configuration
+
+Spring Cloud Config Server retrieving configuration
+from the GitHub configuration repository.
+
+![Config Server](docs/screenshots/config-server.png)
+
 
 ## Future Enhancements
 
